@@ -7,7 +7,7 @@ perm = '''    <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 ''' if app == 'funcionario' else ''
 if app != 'tablet':
-    perm += '''    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    perm += '''    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 '''
     s = s.replace('<application', '<application\n        android:requestLegacyExternalStorage="true"', 1)
