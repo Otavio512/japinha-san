@@ -31,10 +31,10 @@ function textoResumo(r,tipo){
 /* desenha o comprovante (serve para a foto e para o PDF) */
 async function desenha(r,tipo){
   try{ await Promise.all(['700 40px "Barlow Condensed"','400 28px "IBM Plex Sans"','600 28px "IBM Plex Sans"'].map(f=>document.fonts.load(f))); }catch(e){}
-  const W=1080,M=56,LIM=30, D="'Barlow Condensed','Arial Narrow',sans-serif", B="'IBM Plex Sans',Arial,sans-serif";
+  const W=1080,M=56,LIM=r.limite||30, D="'Barlow Condensed','Arial Narrow',sans-serif", B="'IBM Plex Sans',Arial,sans-serif";
   const linhas=tipo==='mes'?r.semanas:r.dias;
-  const alt=x=>tipo==='mes'?64:(obsDia(x,LIM)&&!x.folga?94:64);
-  const extras=[]; if(r.abatido) extras.push(['Usado para quitar o banco de horas','−'+hm(r.abatido)]); if(tipo==='mes'){ extras.push(['Faltas',String(r.faltas)]); extras.push(['Atrasos de 30 min ou mais',String(r.atrasos)]); }
+  const nota=x=>x.folga?'':obsDia(x,LIM).replace(/^Falta( · )?/,''), alt=x=>tipo!=='mes'&&nota(x)?94:64;
+  const extras=[]; if(r.abatido) extras.push(['Usado para quitar o banco de horas','−'+hm(r.abatido)]); if(tipo==='mes'){ extras.push(['Faltas',String(r.faltas)]); extras.push(['Atrasos de '+LIM+' min ou mais',String(r.atrasos)]); }
   const H=190+170+56+linhas.reduce((a,x)=>a+alt(x),0)+40+3*52+extras.length*52+30+200+110;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
   const T=(s,x,y,f,c,al)=>{ g.font=f; g.fillStyle=c||'#141414'; g.textAlign=al||'left'; g.fillText(s,x,y); };
@@ -48,11 +48,11 @@ async function desenha(r,tipo){
   const corS=n=>n<0?'#b3261e':n>0?'#1f7a45':'#5f5f5f', sal=n=>n?hm(n,1):'0h00', F='400 28px '+B, FB='600 28px '+B;
   linhas.forEach(x=>{ const h=alt(x), by=y+42;
     if(tipo==='mes'){ T(dShort(x.inicio)+' a '+dShort(x.fim),M,by,FB); T(hm(x.prev),520,by,F,'','right'); T(hm(x.trab),700,by,F,'','right'); T(sal(x.saldo),850,by,FB,corS(x.saldo),'right'); T(x.valor?brl(x.valor):'—',W-M,by,F,'','right'); }
-    else { T(DOW[pKey(x.data).getDay()]+' '+dShort(x.data),M,by,FB); const ob=obsDia(x,LIM);
+    else { T(DOW[pKey(x.data).getDay()]+' '+dShort(x.data),M,by,FB); const ob=nota(x);
       if(x.entrada){ T(x.entrada,300,by,F,'','center'); T(x.alm_saida?x.alm_saida+'–'+x.alm_volta:'—',490,by,F,'','center'); T(x.saida,664,by,F,'','center'); T(hm(x.trab),860,by,F,'','right'); }
       else T(x.situacao==='falta'?'Falta':corta(x.folga||'Folga',F,480),300-45,by,F,x.situacao==='falta'?'#b3261e':'#5f5f5f');
       if(x.entrada||x.saldo) T(sal(x.saldo),W-M,by,FB,corS(x.saldo),'right');
-      if(ob&&!x.folga) T(corta(ob,'400 23px '+B,W-2*M),M,by+32,'400 23px '+B,'#5f5f5f'); }
+      if(ob) T(corta(ob,'400 23px '+B,W-2*M),M,by+32,'400 23px '+B,'#5f5f5f'); }
     y+=h; g.fillStyle='#dadada'; g.fillRect(M,y,W-2*M,1); });
   y+=40; const kv=(a,b,f,c)=>{ T(a,M,y+34,'400 29px '+B,'#141414'); T(b,W-M,y+34,f||'600 29px '+B,c||'#141414','right'); y+=52; };
   kv('Horas previstas',hm(r.prev)); kv('Horas trabalhadas',hm(r.trab)); kv('Saldo '+(tipo==='mes'?'do mês':'da semana'),sal(r.saldo),'600 32px '+B,corS(r.saldo)); extras.forEach(e=>kv(e[0],e[1]));

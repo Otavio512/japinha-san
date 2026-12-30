@@ -277,7 +277,7 @@ declare f public.ponto_funcionarios; c public.ponto_config; hoje date := public.
 begin
   select * into f from public.ponto_funcionarios where id = p_func;
   select * into c from public.ponto_config where id = 1;
-  emp := jsonb_build_object('empresa', c.empresa, 'nome', f.nome, 'cargo', f.cargo, 'cpf', '***.' || substr(f.cpf, 4, 3) || '.' || substr(f.cpf, 7, 3) || '-**');
+  emp := jsonb_build_object('empresa', c.empresa, 'limite', c.limite_atraso, 'nome', f.nome, 'cargo', f.cargo, 'cpf', '***.' || substr(f.cpf, 4, 3) || '.' || substr(f.cpf, 7, 3) || '-**');
   loop
     select public._ponto_semana(min(data)) into ini from public.ponto_dias where funcionario_id = p_func and semana_id is null;
     exit when ini is null;
