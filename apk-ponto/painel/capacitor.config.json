@@ -1,0 +1,10 @@
+{
+  "appId": "br.com.japinhasan.ponto.painel",
+  "appName": "Painel do Ponto",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

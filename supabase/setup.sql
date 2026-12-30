@@ -427,12 +427,26 @@ end $$;
 drop policy if exists admin_ve_admins on public.admins;
 create policy admin_ve_admins on public.admins for select to authenticated using (public.is_admin());
 
-revoke all on all tables in schema public from anon, authenticated;
+-- (as tabelas e funções do ponto, criadas pelo ponto.sql, têm regras próprias e não são mexidas aqui)
+do $$
+declare r record;
+begin
+  for r in select tablename from pg_tables where schemaname = 'public' and tablename not like 'ponto\_%' loop
+    execute format('revoke all on public.%I from anon, authenticated', r.tablename);
+  end loop;
+end $$;
 grant select, insert, update, delete on public.config, public.datas_bloqueadas, public.sabores, public.catalogo, public.pedidos to authenticated;
 grant select (id, nome, contato, telefone, usuario, bloqueado, criado_em) on public.clientes to authenticated;
 grant select on public.admins to authenticated;
 
-revoke execute on all functions in schema public from public, anon, authenticated;
+do $$
+declare r record;
+begin
+  for r in select p.oid::regprocedure as f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+             and p.proname not like 'ponto\_%' and p.proname not like '\_ponto\_%' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', r.f);
+  end loop;
+end $$;
 grant execute on function public.publico_info() to anon, authenticated;
 grant execute on function public.cliente_login(text, text) to anon, authenticated;
 grant execute on function public.cliente_sair(uuid) to anon, authenticated;

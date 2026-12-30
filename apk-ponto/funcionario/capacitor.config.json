@@ -1,0 +1,10 @@
+{
+  "appId": "br.com.japinhasan.ponto.funcionario",
+  "appName": "Meu Ponto",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

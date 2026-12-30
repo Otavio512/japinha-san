@@ -2,3 +2,5 @@ node_modules/
 apk/android/
 apk/www/
 *.apk
+apk-ponto/android/
+apk-ponto/www/

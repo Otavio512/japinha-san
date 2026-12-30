@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Preparar arquivos do site
-        run: cp site/config.js site/supabase.js site/admin/
+        run: for d in admin ponto ponto/tablet ponto/painel; do cp site/config.js site/supabase.js site/$d/; done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -48,12 +48,35 @@ jobs:
         if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
-  apk:
-    name: APK do administrador
+  # a mesma assinatura em todas as versões, para o Android aceitar atualizar por cima
+  chave:
+    name: Assinatura dos APKs
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apk
+    steps:
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: chave/debug.keystore
+          key: assinatura-apk-v1
+      - name: Criar assinatura
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p chave
+          keytool -genkeypair -keystore chave/debug.keystore -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Japinha San Teste,O=Japinha San,C=BR"
+
+  apk:
+    name: APK ${{ matrix.app }}
+    needs: chave
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: admin, pasta: apk, tela: site/admin, libs: "", saida: japinha-san-admin }
+          - { app: funcionario, pasta: apk-ponto, tela: site/ponto, libs: site/ponto/jsqr.js, saida: ponto-funcionario }
+          - { app: tablet, pasta: apk-ponto, tela: site/ponto/tablet, libs: site/ponto/tablet/qrcode.js, saida: ponto-tablet }
+          - { app: painel, pasta: apk-ponto, tela: site/ponto/painel, libs: "", saida: ponto-painel }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,47 +86,64 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Copiar o app de administração
+      - uses: actions/cache/restore@v4
+        with:
+          path: chave/debug.keystore
+          key: assinatura-apk-v1
+          fail-on-cache-miss: true
+      - name: Usar a assinatura
+        run: mkdir -p ~/.android && cp chave/debug.keystore ~/.android/debug.keystore
+      - name: Copiar o app
         run: |
-          mkdir -p www
-          cp ../site/admin/index.html www/index.html
-          cp ../site/config.js ../site/supabase.js www/
-      - name: Instalar dependências
-        run: npm install --no-audit --no-fund
+          if [ "${{ matrix.pasta }}" = "apk-ponto" ]; then cp -r apk-ponto/${{ matrix.app }}/. apk-ponto/; fi
+          mkdir -p ${{ matrix.pasta }}/www
+          cp ${{ matrix.tela }}/index.html site/config.js site/supabase.js ${{ matrix.libs }} ${{ matrix.pasta }}/www/
       - name: Criar projeto Android
-        run: npx cap add android
+        working-directory: ${{ matrix.pasta }}
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
       - name: Gerar ícones
+        working-directory: ${{ matrix.pasta }}
         continue-on-error: true
         run: npx capacitor-assets generate --android
-      - name: Copiar o app para o Android
-        run: npx cap sync android
+      - name: Ajustes do ponto
+        if: matrix.pasta == 'apk-ponto'
+        working-directory: apk-ponto
+        run: python3 ajusta_android.py ${{ matrix.app }}
       - name: Compilar APK
-        working-directory: apk/android
+        working-directory: ${{ matrix.pasta }}
         run: |
+          npx cap sync android
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
       - name: Renomear APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/japinha-san-admin.apk"
+        run: cp ${{ matrix.pasta }}/android/app/build/outputs/apk/debug/app-debug.apk ${{ matrix.saida }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-admin
-          path: japinha-san-admin.apk
+          name: apk-${{ matrix.app }}
+          path: ${{ matrix.saida }}.apk
           if-no-files-found: error
 
   release:
-    name: Publicar APK
+    name: Publicar APKs
     needs: apk
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: apk-admin
+          pattern: apk-*
+          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: admin-${{ github.run_number }}
-          name: App de administração nº ${{ github.run_number }}
+          tag_name: apps-${{ github.run_number }}
+          name: Apps nº ${{ github.run_number }}
           prerelease: true
           body: |
-            APK do app de administração da Japinha San (versão de teste).
-            Site dos clientes: https://otavio512.github.io/japinha-san/
-          files: japinha-san-admin.apk
+            Versões de teste dos apps da Japinha San.
+            - ponto-funcionario.apk: app do funcionário (também em https://otavio512.github.io/japinha-san/ponto/)
+            - ponto-tablet.apk: tablet da empresa, com o QR Code
+            - ponto-painel.apk: painel do dono (ponto)
+            - japinha-san-admin.apk: administração dos pedidos
+          files: "*.apk"

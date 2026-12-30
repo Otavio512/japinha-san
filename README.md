@@ -18,3 +18,11 @@
 ## Acesso de administrador
 Criado no Supabase em *Authentication → Users* (ex.: `admin@japinhasan.app`). No app, basta digitar `admin`.
 A primeira conta que entrar vira administradora. Deixe desligado o cadastro público em *Authentication → Sign In / Providers*.
+
+## Ponto dos funcionários
+
+- `supabase/ponto.sql`: banco do ponto. Rodar depois do `setup.sql`. Pode rodar de novo sem perder dados.
+- `site/ponto/` (app do funcionário), `site/ponto/tablet/` (QR Code), `site/ponto/painel/` (dono). Gerados por `src/build.py` a partir de `src/ponto_*.js`.
+- `apk-ponto/`: base dos três APKs.
+- Semana de domingo a sábado. Fecha na saída final do sábado (ou no dia seguinte, se a pessoa não trabalhar no sábado). Resumos fechados não mudam.
+- Bibliotecas: jsQR (Apache 2.0) e qrcode-generator (MIT).

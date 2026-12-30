@@ -1,0 +1,16 @@
+{
+  "name": "japinha-san-ponto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Apps do ponto da Japinha San (funcionário, tablet e painel)",
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/filesystem": "8.1.7",
+    "@capacitor/share": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "8.5.3"
+  }
+}

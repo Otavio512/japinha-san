@@ -1,0 +1,10 @@
+{
+  "appId": "br.com.japinhasan.ponto.tablet",
+  "appName": "Ponto Tablet",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}
