@@ -11,6 +11,16 @@ if app != 'tablet':
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 '''
     s = s.replace('<application', '<application\n        android:requestLegacyExternalStorage="true"', 1)
+if app == 'funcionario':
+    # o link da mensagem de acesso abre este aplicativo (japinhaponto://abrir)
+    assert s.count('</intent-filter>') == 1 and 'singleTask' in s
+    s = s.replace('</intent-filter>', '''</intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="japinhaponto" android:host="abrir" />
+            </intent-filter>''')
 assert '</manifest>' in s
 s = s.replace('</manifest>', perm + '</manifest>')
 open(m, 'w', encoding='utf-8').write(s)

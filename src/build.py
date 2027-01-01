@@ -124,4 +124,7 @@ for pasta, titulo, sub, arq, libs in (
     man = '<link rel="manifest" href="manifest.webmanifest">' if not pasta else ''
     open(os.path.join(site, 'ponto', pasta, 'index.html'), 'w', encoding='utf-8').write(
         pagina(titulo, sub, comum + ler(J(arq)), man, libs, CSS_PONTO))
+# página que abre o aplicativo instalado (link da mensagem de acesso)
+os.makedirs(os.path.join(site, 'ponto', 'abrir'), exist_ok=True)
+open(os.path.join(site, 'ponto', 'abrir', 'index.html'), 'w', encoding='utf-8').write(ler(J('ponto_abrir.html')))
 print('ok')

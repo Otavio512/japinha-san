@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meu Ponto · Japinha San</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141414">
+<meta property="og:title" content="Meu Ponto · Japinha San">
+<meta property="og:description" content="Toque para abrir o aplicativo do ponto.">
+<meta property="og:image" content="https://otavio512.github.io/japinha-san/ponto/abrir/icone.png">
+<link rel="icon" href="icone.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:#141414;color:#f5f5f5;font:17px/1.5 system-ui,-apple-system,Roboto,Arial,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:40px 22px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+img{width:96px;height:96px;border-radius:24px;border:1px solid #3a3a3a}
+h1{font-size:30px;line-height:1.15;margin:0}p{margin:0;color:#d0d0d0}
+.b{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:18px;padding:17px;border-radius:12px;background:#d7192a;color:#fff}
+.b.alt{background:none;border:2px solid #6a6a6a}
+.b:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ol{margin:0;padding-left:22px;color:#d0d0d0;display:flex;flex-direction:column;gap:6px}b{color:#fff}
+a.l{color:#fff;text-align:center;padding:10px}
+section{display:flex;flex-direction:column;gap:14px}[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="icone.png" alt="">
+  <section id="android" hidden>
+    <h1 id="t">Abrindo o Meu Ponto…</h1>
+    <p id="x">Se o aplicativo não abrir sozinho, toque no botão.</p>
+    <a class="b" id="abrir" href="../">Abrir o Meu Ponto</a>
+    <a class="b alt" id="instalar" href="https://github.com/Otavio512/japinha-san/releases/download/app-funcionario/ponto-funcionario.apk">Instalar o aplicativo</a>
+    <div id="passos" hidden><ol>
+      <li>Toque em <b>Instalar o aplicativo</b> e espere baixar.</li>
+      <li>Abra o arquivo baixado. Se o celular perguntar, permita instalar desta fonte.</li>
+      <li>Depois volte aqui e toque em <b>Abrir o Meu Ponto</b>.</li></ol></div>
+    <a class="l" href="../">Usar pelo navegador, sem instalar</a>
+  </section>
+  <section id="outros" hidden>
+    <h1>Meu Ponto</h1>
+    <p>Abra o ponto pelo navegador do seu celular.</p>
+    <a class="b" href="../">Abrir o Meu Ponto</a>
+    <p id="ios" hidden>Para deixar como aplicativo no iPhone: depois de abrir no Safari, toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>.</p>
+  </section>
+  <noscript><a class="b" href="../">Abrir o Meu Ponto</a></noscript>
+</main>
+<script>
+(function(){
+  var u=navigator.userAgent, $=function(i){return document.getElementById(i);};
+  if(!/Android/i.test(u)){ $('outros').hidden=false; if(/iPhone|iPad|iPod/.test(u)) $('ios').hidden=false; return; }
+  $('android').hidden=false;
+  var aqui=location.href.split(/[?#]/)[0], sem=/[?&]sem=1/.test(location.search);
+  /* abre o app; se não estiver instalado, o Chrome volta para cá com ?sem=1 */
+  var alvo='intent://abrir#Intent;scheme=japinhaponto;package=br.com.japinhasan.ponto.funcionario;S.browser_fallback_url='+encodeURIComponent(aqui+'?sem=1')+';end';
+  $('abrir').href=alvo;
+  if(sem){ $('t').textContent='Instale o Meu Ponto'; $('x').textContent='O aplicativo ainda não está neste celular, ou está numa versão antiga. É só instalar uma vez.'; $('passos').hidden=false;
+    $('instalar').className='b'; $('abrir').className='b alt'; $('android').insertBefore($('instalar'),$('abrir')); return; }
+  setTimeout(function(){ location.href=alvo; },400);
+  setTimeout(function(){ if(!document.hidden) $('t').textContent='Abrir o Meu Ponto'; },2500);
+})();
+</script>
+</body>
+</html>

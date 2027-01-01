@@ -151,3 +151,11 @@ jobs:
             - ponto-painel.apk: painel do dono (ponto)
             - japinha-san-admin.apk: administração dos pedidos
           files: "*.apk"
+      # endereço fixo do app do funcionário, usado pela página site/ponto/abrir
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-funcionario
+          name: Meu Ponto (app do funcionário)
+          prerelease: true
+          body: Sempre a versão mais nova do app do funcionário.
+          files: ponto-funcionario.apk
