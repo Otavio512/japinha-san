@@ -2,8 +2,8 @@
 const sb=semConfig()?null:window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'japinha-ponto'}});
 const DOMINIO_ADM='japinhasan.app', APPF=(CFG.site||'')+'ponto/abrir/';
 let S=null, F=null, estado='inicio', erro='', usuario=null;
-const ui={v:'hoje',ficha:'',ft:'dias',res:null,rt:'semanas',rf:'todos',jv:'pendente'};
-const AV=[['hoje','Hoje'],['pessoas','Funcionários'],['resumos','Resumos'],['justificativas','Justificativas'],['ajustes','Ajustes']];
+const ui={v:'hoje',ficha:'',ft:'dias',res:null,rt:'semanas',rf:'todos',jv:'pendente',cm:'',cp:null,cs:[]};
+const AV=[['hoje','Hoje'],['calendario','Calendário'],['pessoas','Funcionários'],['resumos','Resumos'],['justificativas','Justificativas'],['ajustes','Ajustes']];
 async function rpc(fn,a){ const r=await sb.rpc(fn,a||{}); if(r.error) throw r.error; return r.data; }
 const pes=id=>S.funcionarios.find(f=>f.id===id)||{nome:'—'};
 const ativos=()=>S.funcionarios.filter(f=>!f.desligado_em);
@@ -22,7 +22,7 @@ function render(){
   else if(estado==='login') app.innerHTML=`<div class="auth"><section class="card auth-card"><div class="brand-big">${LOGO}<div><b>JAPINHA <em>SAN</em></b><span>Painel do ponto</span></div></div>${erro?`<div class="note">${esc(erro)}</div>`:''}<form id="loginF" novalidate><label class="field">Usuário<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false"></label><label class="field">Senha<input name="p" type="password" autocomplete="current-password"></label><p class="form-err" role="alert"></p><button class="btn-big" type="submit">Entrar</button></form></section></div>`;
   else if(estado==='erro') app.innerHTML=`<div class="loading"><p class="bad-t">${esc(erro)}</p><button class="btn" type="button" data-act="denovo">Tentar de novo</button></div>`;
   else if(!ok) app.innerHTML='<div class="loading"><p>Carregando…</p></div>';
-  else app.innerHTML=ui.res?vRes():ui.v==='pessoas'&&ui.ficha?vFicha():({hoje:vHoje,pessoas:vPessoas,resumos:vResumos,justificativas:vJust,ajustes:vAjustes})[ui.v]();
+  else app.innerHTML=ui.res?vRes():ui.v==='pessoas'&&ui.ficha?vFicha():({hoje:vHoje,calendario:vCal,pessoas:vPessoas,resumos:vResumos,justificativas:vJust,ajustes:vAjustes})[ui.v]();
   labelTables(app); document.querySelectorAll('[data-res]').forEach(el=>{ const x=achaR(el.dataset.res,el.dataset.id); if(x) mostraResumo(el,x,el.dataset.res); });
 }
 const achaR=(t,id)=>{ const k=t==='mes'?'meses':'semanas'; return S[k].concat(F?F[k]:[]).find(x=>x.id===id); };
@@ -38,8 +38,42 @@ function vHoje(){
   ${S.tablets.some(t=>t.conectado)?'':'<div class="warnbox">Nenhum tablet conectado. Sem ele não há QR Code para registrar o ponto. <a href="#ajustes">Conectar tablet</a></div>'}
   <div class="tiles"><div class="tile"><b>${n(['trabalhando'])}</b><span>Trabalhando</span></div><div class="tile"><b>${n(['almoco'])}</b><span>No almoço</span></div><div class="tile"><b>${n(['aguardando'])}</b><span>Não chegaram</span></div><div class="tile"><b>${n(['fechado','conferir'])}</b><span>Encerraram</span></div></div>
   ${S.travados.length?`<section class="card"><h2>Dias para conferir</h2><p class="muted" style="margin:0">A semana da pessoa só fecha depois que você resolver.</p><ul class="lista">${S.travados.map(d=>`<li class="linha"><div><b>${esc(pes(d.funcionario_id).nome)} · ${dDow(d.data)}</b><small>${d.situacao==='incompleto'?'Faltou registrar a saída':'Encerrou sem registrar almoço'} (${horas(d)})</small></div><button class="btn small primary" type="button" data-act="corrigir" data-f="${d.funcionario_id}" data-d="${d.data}">Resolver</button></li>`).join('')}</ul></section>`:''}
-  <section class="card"><h2>Equipe agora</h2><div class="tw"><table><thead><tr><th>Funcionário</th><th>Situação</th><th>Horário previsto</th><th>Registros</th><th class="num">Saldo do dia</th><th class="num">Saldo da semana</th></tr></thead><tbody>
-  ${L.map(f=>`<tr><td><a href="#pessoas/${f.id}">${esc(f.nome)}</a></td><td>${st(f)}</td><td>${f.hoje?esc(f.hoje.folga||txHor(f.hoje.previsto)):'—'}</td><td>${f.hoje?horas(f.hoje):'—'}</td><td class="num">${f.hoje&&f.hoje.saida?sal(f.hoje.saldo):'—'}</td><td class="num">${sal(f.semana_saldo)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  <section class="card"><h2>Equipe agora</h2><div class="tw"><table><thead><tr><th>Funcionário</th><th>Situação</th><th>Horário previsto</th><th>Registros</th><th class="num">Saldo do dia</th><th class="num">Saldo da semana</th><th></th></tr></thead><tbody>
+  ${L.map(f=>`<tr><td><a href="#pessoas/${f.id}">${esc(f.nome)}</a></td><td>${st(f)}</td><td>${f.hoje?esc(f.hoje.folga||txHor(f.hoje.previsto)):'—'}</td><td>${f.hoje?horas(f.hoje):'—'}</td><td class="num">${f.hoje&&f.hoje.saida?sal(f.hoje.saldo):'—'}</td><td class="num">${sal(f.semana_saldo)}</td><td>${f.hoje&&f.hoje.situacao==='aguardando'?`<button class="btn small" type="button" data-act="folga-hoje" data-f="${f.id}">Dar folga hoje</button>`:''}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+/* ----- calendário de folgas ----- */
+const folgaDe=(k,f)=>S.folgas.filter(g=>g.de<=k&&g.ate>=k&&(f===undefined||!g.funcionario_id||g.funcionario_id===f));
+const semFechada=(k,f)=>S.semanas.some(x=>x.inicio<=k&&x.fim>=k&&(!f||x.funcionario_id===f));
+const mudaMes=(m,n)=>{ const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1); return d.getFullYear()+'-'+pad(d.getMonth()+1); };
+function vCal(){
+  const L=ativos(), hj=hojeS(); if(ui.cp===null||(ui.cp&&!L.some(f=>f.id===ui.cp))) ui.cp=L.length===1?L[0].id:''; if(!ui.cm) ui.cm=hj.slice(0,7);
+  const f=ui.cp?pes(ui.cp):null, y=+ui.cm.slice(0,4), m=+ui.cm.slice(5,7)-1, n=new Date(y,m+1,0).getDate(), vaz=new Date(y,m,1).getDay(), fim=ui.cm+'-'+pad(n); let c='';
+  for(let i=0;i<vaz;i++) c+='<span></span>';
+  for(let d=1;d<=n;d++){ const k=ui.cm+'-'+pad(d), dw=pKey(k).getDay(), g=f?folgaDe(k,f.id):folgaDe(k), geral=g.some(x=>!x.funcionario_id), fixa=f?!f.horario[dw]:L.length>0&&L.every(x=>!x.horario[dw]), tr=semFechada(k,ui.cp);
+    const t=f?(g.length?g[0].motivo:fixa?'folga':''):(geral?g.find(x=>!x.funcionario_id).motivo:g.length?(g.length===1?pes(g[0].funcionario_id).nome.split(' ')[0]:g.length+' pessoas'):fixa?'folga':'');
+    c+=`<button type="button" class="cd ${f&&g.length||geral?'fg':g.length?'pt':fixa?'fx':''} ${k===hj?'hj':''} ${tr?'tr':''}" data-act="cal-dia" data-d="${k}" aria-pressed="${ui.cs.indexOf(k)>=0}" aria-label="${dDow(k)}${t?', '+esc(t):''}${tr?', semana fechada':''}"><b>${d}</b><small>${esc(t)}</small></button>`; }
+  const sel=ui.cs.length, tem=ui.cs.filter(k=>S.folgas.some(g=>g.de<=k&&g.ate>=k&&(g.funcionario_id||'')===ui.cp)).length, doMes=S.folgas.filter(g=>g.ate>=ui.cm+'-01'&&g.de<=fim&&(!f||!g.funcionario_id||g.funcionario_id===f.id)).sort((a,b)=>a.de<b.de?-1:1);
+  return `<h1>Calendário de folgas</h1><label class="field">Folgas de<select id="cp"><option value="">Todos os funcionários</option>${L.map(x=>`<option value="${x.id}" ${x.id===ui.cp?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+  <section class="card"><div class="cal-top"><button class="btn" type="button" data-act="cal-mes" data-n="-1" aria-label="Mês anterior" ${ui.cm<=mudaMes(hj.slice(0,7),-1)?'disabled':''}>‹</button><h2>${mesBR(ui.cm)}</h2><button class="btn" type="button" data-act="cal-mes" data-n="1" aria-label="Próximo mês" ${ui.cm>=mudaMes(hj.slice(0,7),12)?'disabled':''}>›</button></div>
+    <div class="cal">${DOW.map(d=>`<span class="ch">${d}</span>`).join('')}${c}</div>
+    <div class="leg"><span><i class="fg"></i>Folga marcada</span>${f?'':'<span><i class="pt"></i>Folga de alguém</span>'}<span><i class="fx"></i>Folga fixa da semana</span></div>
+    ${sel?`<div class="actions"><button class="btn primary" type="button" data-act="cal-marca">Marcar folga (${sel} ${sel===1?'dia':'dias'})</button>${tem?`<button class="btn" type="button" data-act="cal-tira">Tirar folga</button>`:''}<button class="btn" type="button" data-act="cal-limpa">Limpar seleção</button></div>`:`<p class="muted" style="margin:0">Toque nos dias que ${f?esc(f.nome.split(' ')[0])+' tem':'todos têm'} folga. Pode escolher vários.</p>`}</section>
+  <section class="card"><div class="card-head"><h2>Marcadas em ${MESES[m]}</h2><button class="btn" type="button" data-act="folga">Férias ou período</button></div>${doMes.length?`<ul class="lista">${doMes.map(g=>`<li class="linha"><div><b>${g.de===g.ate?dDow(g.de):dShort(g.de)+' a '+dShort(g.ate)} · ${esc(g.motivo)}</b><small>${g.funcionario_id?esc(pes(g.funcionario_id).nome):'Todos'}</small></div><button class="btn small" type="button" data-act="folga-tirar" data-id="${g.id}">Tirar</button></li>`).join('')}</ul>`:'<p class="empty">Nenhuma folga marcada neste mês.</p>'}
+    <p class="muted" style="margin:0;font-size:13px">Dia de folga não conta atraso nem falta. Se a pessoa trabalhar, o tempo vira saldo positivo. Para uma folga fixa toda semana, deixe o dia vazio no horário da pessoa, em Funcionários.</p></section>`;
+}
+const MOTIVOS=['Folga','Feriado','Férias','Atestado','Outro'];
+const campoMotivo=`<label class="field">Motivo<select name="ms">${MOTIVOS.map(x=>`<option>${x}</option>`).join('')}</select></label><label class="field">Detalhe (opcional)<input name="md" maxlength="60" placeholder="Ex.: Ano-Novo"></label>`;
+const leMotivo=fd=>{ const a=fd.get('ms'), b=fd.get('md').trim(); return b?(a==='Outro'||a==='Folga'||a==='Feriado'?b:a+': '+b):a; };
+function dlgMarca(fid,dias){
+  const q=fid?pes(fid).nome.split(' ')[0]:'todos os funcionários', novos=dias.slice().sort().filter(k=>!S.folgas.some(g=>g.de<=k&&g.ate>=k&&(!g.funcionario_id||g.funcionario_id===fid)));
+  if(!novos.length){ toast('Esses dias já estão marcados como folga.'); return; }
+  openDlg('Folga para '+q,`<p style="margin:0"><b>${novos.map(dDow).join(', ')}</b></p>${campoMotivo}`,{ok:'Marcar folga',noFocus:true,onOk:async fd=>{ const mo=leMotivo(fd); if(mo.length<3) return 'Escreva um motivo com pelo menos 3 letras.'; let feitos=0;
+    try{ for(const k of novos){ await rpc('ponto_adm_folga',{p_func:fid||null,p_de:k,p_ate:k,p_motivo:mo}); feitos++; ui.cs=ui.cs.filter(x=>x!==k); } }catch(e){ await atualiza(); return (feitos?feitos+' de '+novos.length+' marcadas. ':'')+msgErro(e); }
+    ui.cs=[]; await atualiza(novos.length===1?'Folga marcada.':'Folgas marcadas.'); return ''; }});
+}
+function tiraSel(){
+  const ids=[], per=[]; ui.cs.forEach(k=>S.folgas.filter(g=>g.de<=k&&g.ate>=k&&(g.funcionario_id||'')===ui.cp).forEach(g=>{ if(ids.indexOf(g.id)<0){ ids.push(g.id); if(g.de!==g.ate) per.push(g); } }));
+  confirma('Tirar a folga?',(per.length?'Atenção: '+per.map(g=>esc(g.motivo)+' de '+dShort(g.de)+' a '+dShort(g.ate)).join(' e ')+' sai inteiro, não só o dia escolhido. ':'')+'Esses dias voltam a contar o horário normal.','Tirar folga',async()=>{ for(const id of ids) await rpc('ponto_adm_folga_tirar',{p_id:id}); ui.cs=[]; await atualiza('Folga retirada.'); });
 }
 /* ----- funcionários ----- */
 function vPessoas(){
@@ -114,9 +148,9 @@ function vAjustes(){
   const c=S.config, vis=t=>!t.conectado?(t.codigo?'Aguardando o código '+t.codigo.replace(/(\d{4})/,'$1 '):'Código vencido'):t.visto_ha<90?'Conectado agora':'Sem sinal há '+(t.visto_ha<3600?Math.round(t.visto_ha/60)+' min':hm(t.visto_ha/60));
   return `<h1>Ajustes</h1><div class="cfg"><section class="card"><div class="card-head"><h2>Tablet do QR Code</h2><button class="btn primary" type="button" data-act="tablet">Conectar tablet</button></div>${S.tablets.length?`<ul class="lista">${S.tablets.map(t=>`<li class="linha"><div><b>${esc(t.nome)}</b><small>${vis(t)}</small></div><button class="btn small danger" type="button" data-act="tab-tirar" data-id="${t.id}">Desconectar</button></li>`).join('')}</ul>`:'<p class="empty">Nenhum tablet conectado.</p>'}</section>
   <section class="card"><h2>Regras das contas</h2><form id="cfgF" novalidate><label class="field">Adicional da hora extra (%)<input name="adicional" inputmode="numeric" value="${c.adicional}"></label><label class="field">Atraso que exige justificativa (minutos)<input name="limite_atraso" inputmode="numeric" value="${c.limite_atraso}"></label><label class="field">Tolerância por dia (minutos)<input name="tolerancia" inputmode="numeric" value="${c.tolerancia}"></label><p class="muted" style="margin:0;font-size:13px">Diferença do dia até a tolerância conta como zero. Com 0, conta minuto a minuto. As semanas fechadas não mudam.</p><p class="form-err" role="alert"></p><button class="btn primary" type="submit">Salvar regras</button></form></section>
-  <section class="card"><div class="card-head"><h2>Feriados, folgas e férias</h2><button class="btn" type="button" data-act="folga">Adicionar</button></div><p class="muted" style="margin:0;font-size:13px">Nesses dias não conta falta. Se a pessoa trabalhar, tudo vira saldo positivo.</p>${S.folgas.length?`<ul class="lista">${S.folgas.map(g=>`<li class="linha"><div><b>${dShort(g.de)}${g.ate!==g.de?' a '+dShort(g.ate):''} · ${esc(g.motivo)}</b><small>${g.funcionario_id?esc(pes(g.funcionario_id).nome):'Todos'}</small></div>${g.ate>=hojeS()?`<button class="btn small" type="button" data-act="folga-tirar" data-id="${g.id}">Tirar</button>`:''}</li>`).join('')}</ul>`:''}</section></div>`;
+  <section class="card"><h2>Feriados, folgas e férias</h2><p class="muted" style="margin:0">Agora ficam no calendário.</p><a class="btn" href="#calendario">Abrir calendário</a></section></div>`;
 }
-function dlgFolga(){ openDlg('Feriado, folga ou férias',`<label class="field">Para quem<select name="f"><option value="">Todos</option>${ativos().map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></label><div class="row2 keep"><label class="field">De<input type="date" name="de" value="${hojeS()}"></label><label class="field">Até<input type="date" name="ate" value="${hojeS()}"></label></div><label class="field">Motivo<input name="m" placeholder="Ex.: Ano-Novo, férias"></label>`,{ok:'Adicionar',noFocus:true,onOk:async fd=>{ await rpc('ponto_adm_folga',{p_func:fd.get('f')||null,p_de:fd.get('de')||null,p_ate:fd.get('ate')||null,p_motivo:fd.get('m')}); await atualiza('Adicionado.'); return ''; }}); }
+function dlgFolga(){ openDlg('Férias ou período de folga',`<label class="field">Para quem<select name="f"><option value="">Todos</option>${ativos().map(f=>`<option value="${f.id}" ${f.id===ui.cp?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></label><div class="row2 keep"><label class="field">De<input type="date" name="de" value="${hojeS()}"></label><label class="field">Até<input type="date" name="ate" value="${hojeS()}"></label></div>${campoMotivo}`,{ok:'Marcar período',noFocus:true,onOk:async fd=>{ const mo=leMotivo(fd); if(mo.length<3) return 'Escreva um motivo com pelo menos 3 letras.'; await rpc('ponto_adm_folga',{p_func:fd.get('f')||null,p_de:fd.get('de')||null,p_ate:fd.get('ate')||null,p_motivo:mo}); await atualiza('Período marcado.'); return ''; }}); }
 const confirma=(t,x,ok,fn)=>openDlg(t,`<p style="margin:0">${x}</p>`,{ok:ok,onOk:async()=>{ await fn(); return ''; }});
 document.addEventListener('submit',async ev=>{
   const f=ev.target; if(f.id!=='loginF'&&f.id!=='cfgF') return; ev.preventDefault(); const er=f.querySelector('.form-err'), bt=f.querySelector('[type=submit]'); er.textContent=''; bt.disabled=true;
@@ -125,7 +159,7 @@ document.addEventListener('submit',async ev=>{
   }catch(e){ er.textContent=msgErro(e); } bt.disabled=false;
 });
 document.addEventListener('input',ev=>{ const t=ev.target; if(t.name==='cpf') t.value=fmtCpf(t.value); if(t.closest('#dlgF')) contaCarga(); });
-document.addEventListener('change',ev=>{ if(ev.target.id==='rf'){ ui.rf=ev.target.value; render(); } });
+document.addEventListener('change',ev=>{ if(ev.target.id==='rf'){ ui.rf=ev.target.value; render(); } if(ev.target.id==='cp'){ ui.cp=ev.target.value; ui.cs=[]; render(); } });
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, t=b.dataset.t, id=b.dataset.id, f=b.dataset.f;
   try{
@@ -142,6 +176,10 @@ document.addEventListener('click',async ev=>{
     else if(/^r-/.test(a)){ b.disabled=true; await acaoResumo(a.slice(2),achaR(t,id),t); b.disabled=false; }
     else if(a==='decidir'){ await rpc('ponto_adm_decidir',{p_id:id,p_abonar:!!b.dataset.v}); await atualiza(b.dataset.v?'Abonada.':'Ciência registrada.'); }
     else if(a==='anexo') await verAnexo(id);
+    else if(a==='folga-hoje') dlgMarca(f,[hojeS()]);
+    else if(a==='cal-dia'){ const k=b.dataset.d, i=ui.cs.indexOf(k); if(i<0&&semFechada(k,ui.cp)){ toast('Essa semana já foi fechada e não muda mais.'); return; } if(i<0) ui.cs.push(k); else ui.cs.splice(i,1); render(); const x=document.querySelector(`[data-d="${k}"].cd`); if(x) x.focus({preventScroll:true}); }
+    else if(a==='cal-mes'){ ui.cm=mudaMes(ui.cm,+b.dataset.n); ui.cs=[]; render(); } else if(a==='cal-limpa'){ ui.cs=[]; render(); }
+    else if(a==='cal-marca') dlgMarca(ui.cp,ui.cs); else if(a==='cal-tira') tiraSel();
     else if(a==='folga') dlgFolga(); else if(a==='folga-tirar') confirma('Tirar esta folga?','Os dias que ainda não fecharam voltam a contar o horário normal.','Tirar',async()=>{ await rpc('ponto_adm_folga_tirar',{p_id:id}); await atualiza('Folga retirada.'); });
     else if(a==='tablet'){ const c=await rpc('ponto_adm_tablet',{p_nome:'Tablet da empresa'}); aoFecharDlg=()=>atualiza(); openDlg('Conectar tablet',`<p style="margin:0">No tablet, abra o aplicativo <b>Ponto Tablet</b> e digite este código. Ele vale por 15 minutos e só uma vez.</p><p class="codigo">${c.slice(0,4)} ${c.slice(4)}</p>`); }
     else if(a==='tab-tirar') confirma('Desconectar o tablet?','O QR Code dele para de funcionar na hora.','Desconectar',async()=>{ await rpc('ponto_adm_tablet_tirar',{p_id:id}); await atualiza('Tablet desconectado.'); });

@@ -43,6 +43,7 @@ function vInicio(){
   ${D.travados.length?`<div class="warnbox">${D.travados.map(d=>`${dDow(d.data)}: ${d.situacao==='incompleto'?'faltou um registro':'sem almoço registrado'}.`).join(' ')} Fale com o responsável para corrigir; a semana só fecha depois disso.</div>`:''}
   <section class="card"><div class="card-head"><h2>Sua carga horária</h2><strong class="big-n">${hm(D.func.carga)}<small> por semana</small></strong></div>
     <ul class="hor">${[1,2,3,4,5,6,0].map(i=>{ const x=D.func.horario[i]; return `<li class="${pKey(D.agora).getDay()===i?'hj':''} ${x?'':'off'}"><b>${DOW[i]}</b><span>${txHor(x)}</span><span>${x?hm(prevDia(x)):''}</span></li>`; }).join('')}</ul></section>
+  ${(D.folgas||[]).length?`<section class="card"><h2>Próximas folgas</h2><ul class="lista">${D.folgas.map(g=>`<li class="linha"><b>${g.de===g.ate?dDow(g.de):dShort(g.de)+' a '+dShort(g.ate)}</b><span>${esc(g.motivo)}</span></li>`).join('')}</ul></section>`:''}
   <section class="card"><div class="card-head"><h2>Banco de horas</h2><strong class="big-n ${clsS(D.banco)}">${bancoTx(D.banco)}</strong></div></section>`;
 }
 function cardDia(h,valor){
@@ -60,11 +61,12 @@ function vRecibo(){
     <button class="btn-big" type="button" data-act="${fim?'sair':'fecha-rec'}">${fim?'Sair do aplicativo':'Ver minha tela'}</button>${fim?'<button class="btn-big alt" type="button" data-act="fecha-rec">Continuar vendo</button>':''}`;
 }
 const botoesR=(t,id)=>`<div class="actions"><button class="btn" type="button" data-act="r-foto" data-t="${t}" data-id="${id}">Baixar foto</button><button class="btn" type="button" data-act="r-pdf" data-t="${t}" data-id="${id}">Baixar PDF</button><button class="btn primary" type="button" data-act="r-zap" data-t="${t}" data-id="${id}">Enviar no WhatsApp</button></div>`;
+const folgaF=k=>{ const g=(D.folgas||[]).find(x=>x.de<=k&&x.ate>=k); return g?g.motivo:''; };
 function vSemana(){
   const s=D.semana, map={}, fe=D.semanas.find(x=>x.inicio===s.inicio); s.dias.forEach(d=>{ map[d.data]=d; }); const hj=D.agora.slice(0,10);
   return `<div class="page-head"><div><h1>Semana ${dShort(s.inicio)} a ${dShort(s.fim)}</h1><p>${fe?'Semana fechada. O resumo está em Resumos.':'Parcial. O resumo fecha no sábado, na saída final.'}</p></div></div>
   <div class="tiles"><div class="tile"><b class="${clsS(s.saldo)}">${s.saldo?hm(s.saldo,1):'0h00'}</b><span>${fe?'Saldo da semana':'Saldo até agora'}</span></div><div class="tile"><b>${brl(fe?fe.valor:s.valor)}</b><span>${fe?'Hora extra a receber':'Hora extra até agora'}</span></div></div>
-  <ul class="dias">${[0,1,2,3,4,5,6].map(i=>{ const k=addDays(s.inicio,i), d=map[k]; if(!d) return `<li class="off"><div><b>${dDow(k)}</b><span>${k>hj?txHor(D.func.horario[i]):'—'}</span></div></li>`;
+  <ul class="dias">${[0,1,2,3,4,5,6].map(i=>{ const k=addDays(s.inicio,i), d=map[k]; if(!d) return `<li class="off"><div><b>${dDow(k)}</b><span>${k>hj?esc(folgaF(k)||txHor(D.func.horario[i])):'—'}</span></div></li>`;
     const ob=obsDia(d,D.limite_atraso); return `<li><div><b>${dDow(k)}</b><span class="pill ${SIT[d.situacao].c}">${SIT[d.situacao].t}</span></div>${d.entrada?`<div><span>${[d.entrada,d.alm_saida,d.alm_volta,d.saida].filter(Boolean).join(' · ')}</span><span>${hm(d.trab)}</span></div>`:''}${['fechado','falta','conferir'].indexOf(d.situacao)>=0?`<div><span>${esc(ob)}</span><b class="${clsS(d.saldo)}">${d.saldo?hm(d.saldo,1):'0h00'}</b></div>`:''}</li>`; }).join('')}</ul>`;
 }
 function vResumos(){

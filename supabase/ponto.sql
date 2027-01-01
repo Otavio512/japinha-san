@@ -412,6 +412,7 @@ begin
     'semana', jsonb_build_object('inicio', ini, 'fim', ini + 6, 'saldo', sp, 'valor', public._ponto_valor(f, greatest(0, sp + least(0, public._ponto_saldo_banco(p_func)))),
       'dias', coalesce((select jsonb_agg(public._ponto_dia_json(d) order by data) from public.ponto_dias d where funcionario_id = p_func and data between ini and ini + 6), '[]')),
     'travados', coalesce((select jsonb_agg(public._ponto_dia_json(d) order by data) from public.ponto_dias d where funcionario_id = p_func and semana_id is null and situacao in ('incompleto','conferir')), '[]'),
+    'folgas', coalesce((select jsonb_agg(jsonb_build_object('de', x.de, 'ate', x.ate, 'motivo', x.motivo) order by x.de) from public.ponto_folgas x where (x.funcionario_id is null or x.funcionario_id = p_func) and x.ate >= n::date and x.de <= n::date + 90), '[]'),
     'banco', public._ponto_saldo_banco(p_func),
     'pendencias', public._ponto_pendencias(p_func),
     'faltas', coalesce((select jsonb_agg(d.data order by d.data desc) from public.ponto_dias d where funcionario_id = p_func and situacao = 'falta' and data > n::date - 45
@@ -561,7 +562,7 @@ begin
     'justificativas', coalesce((select jsonb_agg(public._ponto_just_json(j) order by j.criado_em desc) from public.ponto_justificativas j where j.situacao = 'pendente' or j.criado_em > n - interval '60 days'), '[]'),
     'semanas', coalesce((select jsonb_agg(public._ponto_semana_json(s) order by s.inicio desc, s.resumo->>'nome') from public.ponto_semanas s where s.fim > n::date - 100 or s.enviado_em is null), '[]'),
     'meses', coalesce((select jsonb_agg(public._ponto_mes_json(s) order by s.mes desc, s.resumo->>'nome') from public.ponto_meses s where s.mes > n::date - 400 or s.enviado_em is null), '[]'),
-    'folgas', coalesce((select jsonb_agg(to_jsonb(x) order by x.de desc) from public.ponto_folgas x where x.ate > n::date - 60), '[]'),
+    'folgas', coalesce((select jsonb_agg(to_jsonb(x) order by x.de desc) from public.ponto_folgas x where x.ate > n::date - 120), '[]'),
     'tablets', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'nome', t.nome, 'conectado', t.token is not null, 'codigo', case when t.codigo_expira > now() then t.codigo end,
         'visto_ha', case when t.visto_em is null then null else extract(epoch from now() - t.visto_em)::int end) order by t.criado_em) from public.ponto_tablets t), '[]'));
 end $$;
